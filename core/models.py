@@ -95,35 +95,13 @@ class ProductInContainer(models.Model):
     count = models.IntegerField(default=1)
     damaged = models.BooleanField(default=False)
 
-    def move_to_container(self, to: StorageUnit, count: int):
-        if self.count < count:
-            raise RequestedToMoveMoreThanContainError()
-       
-        if to.has_reached_sku_limit():
-            raise ReachedCodeCapacityError()
-
-        if to.can_store_product_weight(count * self.product.weight):
-            raise ProductTooHeavyToLocationError()
-    
-        if not to.can_store_weight(count * self.product.weight):
-            raise WeightLimitReachedError()
-    
-        with transaction.atomic():
-            self._try_move_to_location(to, count)
-
-    def _try_move_to_location(self, to: StorageUnit, count: int):
-        try:
-            p = ProductInContainer.objects.get(container=to,product=self.product)
-            p.count += count
-            p.save()
-        except ProductInContainer.DoesNotExist:
-            ProductInContainer.objects.create(product_id=self.product, count=count, status=self.status, damaged=self.damaged, container_id=to)
-        
-        self.count -= count
-        if self.count <= 0:
-            self.delete()
-        else:
-            self.save()
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['container', 'product'],
+                name='product_always_in_container'
+                )
+        ]
 
 
 class ProductCodeMapping(models.Model):

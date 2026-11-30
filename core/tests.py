@@ -51,8 +51,9 @@ class AddContainerItemTestCase(APITestCase):
         response = self.client.put(reverse(self._page), data = {
             'products': [{'product': 'X00123456789', 'count': 1}],
             'container': self._valid_container.id,
-
         }, format='json')
+
+
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['num_container_objects'], 1)
 
@@ -65,6 +66,31 @@ class AddContainerItemTestCase(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['num_container_objects'], 5)
 
-   
+    def test_adding_invalid_product_alongside_with_valid_products_does_recover_back_to_previous_state_empty(self):
+        ProductCode.objects.create(id='X00123456789', name='Test')
+        response = self.client.put(reverse(self._page), data = {
+            'products': [{'product': 'X00123456789', 'count': 1}, {'product': 'X0012345678A', 'count': 1}],
+            'container': self._valid_container.id,
+        }, format='json')
+       
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        
+        # was empty before operation
+        self.assertFalse(self._valid_container.items.exists())
 
+    def test_adding_invalid_product_alongside_with_valid_products_does_recover_back_to_previous_state_any(self):
+        ProductCode.objects.create(id='X00123456789', name='Test')
 
+        self._valid_container.items.get_or_create(product_id='X00123456789')
+
+        response = self.client.put(reverse(self._page), data = {
+            'products': [{'product': 'X00123456789', 'count': 1}, {'product': 'X0012345678A', 'count': 1}],
+            'container': self._valid_container.id,
+        }, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        
+        # was not empty before operation
+        self.assertTrue(self._valid_container.items.exists())
+        self.assertEqual(len(self._valid_container.items.all()), 1)
+        self.assertEqual(self._valid_container.items.first().count, 1)

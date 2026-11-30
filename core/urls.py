@@ -10,4 +10,6 @@ urlpatterns = [
     path('add-items-container/', AddItemsContainer.as_view(), name='add-items-container'),
     path('get-container-products/', ContainerProducts.as_view(), name='get_receive_products'),
     path('create-product/', CreateProduct.as_view(), name='create-product'),
-]
+
+    path('clear-container/', ClearContainer.as_view(), name='clear-container'),
+    ]

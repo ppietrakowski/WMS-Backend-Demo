@@ -77,12 +77,19 @@ class StowError(Exception):
     def __init__(self, reason):
         self.reason = reason
 
+class StowProductInfo(serializers.Serializer):
+    id = serializers.CharField(min_length=10, max_length=13)
+    count = serializers.IntegerField()
+
+class StowItemEndPointData(serializers.Serializer):
+    products = StowProductInfo(many=True)
+    container = serializers.CharField(min_length=12, max_length=12)
+    target_bin = serializers.CharField(min_length=12, max_length=12)
 
 class StowItem(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        
         try:
             with transaction.atomic():
                 self._products = ProductInContainer.objects.select_for_update() 
@@ -93,9 +100,13 @@ class StowItem(APIView):
         
 
     def _stow_selected_products(self, request):
-        source_container, destination_container_id = request.data['container'], request.data['target_bin']
+        data = StowItemEndPointData(data=request.data)
 
-        products = request.data['products']
+        if not data.is_valid():
+            raise StowError(reason='invalid-data')
+
+        source_container, destination_container_id = data.validated_data['container'], data.validated_data['target_bin']
+        products = data.validated_data['products']
         
         for p in products:
             self._stow_product(source_container, destination_container_id, p)
@@ -151,6 +162,12 @@ class EndStowSession(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        try:
+            self._try_post(request)
+        except StowError as e:
+            return Response({'reason': e.reason, 'type': 'error'}, status=status.HTTP_400_BAD_REQUEST) 
+        
+    def _try_post(self, request):
         with transaction.atomic():
             count_missing = 0
             objs = StowSessionContainer.objects.filter(user=request.user)

@@ -41,6 +41,18 @@ class ReceiveItemSerializer(serializers.Serializer):
     count = serializers.IntegerField(min_value=1)
     damaged = serializers.BooleanField()
 
+
+PREFIXES = ('ts', 'cs', 'plt', 'bin', 'sz', 'sh')
+
+def is_valid_container_type(id: str):
+    if 'AMNESTYUNSEL' == id:
+        return True
+
+    if 'AMNESTYDESEL' == id:
+        return True
+    
+    return id.startswith(PREFIXES)
+
 class CookieTokenObtainPairView(TokenObtainPairView):
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -170,26 +182,37 @@ class AddItemContainerSerializer(serializers.Serializer):
     products = Child(many=True, required=False, allow_empty=True, default=list)         
     container = serializers.CharField(min_length=10, max_length=12)
 
+    def validate(self, attrs):
+        if not is_valid_container_type(attrs['container']): 
+            raise serializers.ValidationError('Not container type')
+
+        return super().validate(attrs)
+
 
 class AddItemsContainer(APIView):
     def put(self, request):
-
         serializer = AddItemContainerSerializer(data=request.data)
 
         if not serializer.is_valid():
             return Response({'reason': 'invalid-product-code'}, status=status.HTTP_403_FORBIDDEN)
 
+        try:
+            with transaction.atomic():
+                return self.try_insert_item(serializer)
+        except ProductCode.DoesNotExist:
+            return Response({'reason': 'invalid-product-code'}, status=status.HTTP_403_FORBIDDEN)
+
+
+    def try_insert_item(self, serializer):
         container_id, products = serializer.validated_data['container'], serializer.validated_data['products']
         container, created = StorageUnit.objects.get_or_create(id=container_id)
-        
+
         for p in products:
+            code = ProductCode.objects.get(id=p['product'])
 
-            code = ProductCode.objects.filter(pk=p['product'])
-            if not code.exists():
-                return Response({'reason': 'invalid-product-code'}, status=status.HTTP_403_FORBIDDEN)
-
-            prod, created = container.items.get_or_create(product = code.first(), defaults = {
-                'count': p['count']
+            prod, created = container.items.get_or_create(product = code, defaults = {
+                'count': p['count'],
+                'container': container,
             })
 
             if not created:
@@ -202,15 +225,18 @@ class AddItemsContainer(APIView):
         return Response({'num_container_objects': o['count']}, status=status.HTTP_200_OK)
 
 
+
 class ContainerProducts(APIView):
     def post(self, request: HttpRequest):
         if 'container' not in request.data:
             return Response({'message': 'Provide container', 
                              'type': 'error'}, status.HTTP_404_NOT_FOUND) 
 
-        container = request.data['container']
-        products = ProductInContainer.objects.filter(container_id=container)
+        if not is_valid_container_type(request.data['container']):
+            return Response({'message': 'Provide valid container id', 'type': 'error', 'products': [], 'total_count': 0}) 
 
+        container = StorageUnit.objects.get(pk=request.data['container'])
+        products = container.items.all() 
         
         if not products.exists():
             return Response({'products': []}) 
@@ -219,10 +245,14 @@ class ContainerProducts(APIView):
         total_count = 0
         for i in products:
             total_count += i.count
-            p.append(ReceiveItem(i.product.id, i.product.name, i.count, i.damaged))
+            p.append({
+                'id': i.product.id,
+                'name': i.product.name,
+                'count': i.count,
+                'damaged': i.damaged,
+            })
 
-        s = ReceiveItemSerializer(p, many=True)
-        return Response({'products': s.data, 'total_count': total_count})
+        return Response({'products': p, 'total_count': total_count})
 
 
 class CreateProduct(APIView):
@@ -248,4 +278,16 @@ class CreateProduct(APIView):
                 })
         
         return Response(status=status.HTTP_200_OK)
+
+class ClearContainer(APIView):
+    def post(self, request):
+        container = request.data['container']
+        
+        with transaction.atomic():
+            containers = StorageUnit.objects.select_for_update()
+            ctn = containers.get(id=container)
+            items = ctn.items.all()
+            items.delete()
+                
+        return Response()
 
