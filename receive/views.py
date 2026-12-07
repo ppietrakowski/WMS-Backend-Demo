@@ -94,11 +94,11 @@ class GetProductByCode(APIView):
 
     def get(self, request, product_id):
         p = ProductCodeMapping.objects.get(code=product_id).product
-        category = mode
+        category = p.category.category
 
         return Response({'product': {
             'id': p.id,
             'name': p.name,
             'weight': p.weight,
-            'category'
+            'category': category
         }})
