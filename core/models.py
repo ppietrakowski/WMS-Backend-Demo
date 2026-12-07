@@ -112,3 +112,10 @@ class ProductCodeMapping(models.Model):
 class DropzoneTime(models.Model):
     time = models.DateTimeField()
     container = models.ForeignKey(StorageUnit, on_delete=models.CASCADE)
+
+
+class ProductImage(models.Model):
+    product = models.ForeignKey(ProductCode, on_delete = models.CASCADE)
+    image = models.ImageField(upload_to = 'product-images')
+
+    
