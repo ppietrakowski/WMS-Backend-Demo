@@ -18,5 +18,5 @@ urlpatterns = [
 
     path('clear-container/', ClearContainer.as_view(), name='clear-container'),
     path('image/<str:product_id>/<int:index>/', ProductImageRetrieveView.as_view(), name='get-image')
-    ]
+]
 
