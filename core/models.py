@@ -119,4 +119,13 @@ class ProductImage(models.Model):
     title = models.CharField(max_length=100)
     image = models.ImageField(upload_to = 'product-images')
 
-    
+
+class ProductCategory(models.Model):
+    class Category(models.TextChoices):
+        APPAREL = 'Apparel'
+        ELECTRONICS = 'Electronics'
+        GROCERY = 'Grocery'
+        HIGH_VALUE = 'HighValue'
+
+    product = models.ForeignKey(ProductCode, on_delete=models.CASCADE)
+    category = models.CharField(max_length=13, choices=Category)
