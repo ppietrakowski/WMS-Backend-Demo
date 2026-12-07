@@ -22,6 +22,10 @@ from django.contrib.auth.models import User, Group
 from rest_framework import serializers
 from .models import *
 from django.db.models import Sum
+from rest_framework import viewsets
+from rest_framework.parsers import MultiPartParser, FormParser
+
+
 class ReceiveItem:
     id = ''
     name = ''
@@ -291,3 +295,49 @@ class ClearContainer(APIView):
                 
         return Response()
 
+
+class ProductImageSerializer(serializers.ModelSerializer):
+    # This field will give us the FULL URL to the image
+    image_url = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = ProductImage
+        fields = ['id', 'title', 'image', 'image_url', 'product_id']
+    
+    def get_image_url(self, obj):
+        request = self.context.get('request')
+        if obj.image and request:
+            return request.build_absolute_uri(obj.image.url)
+        return None
+    
+    def create(self, validated_data):
+        """Override create to ensure request context is passed"""
+        # Just pass through to default create
+        return super().create(validated_data)
+
+
+class ProductImageViewSet(viewsets.ModelViewSet):
+    queryset = ProductImage.objects.all()
+    serializer_class = ProductImageSerializer
+    
+    # These parsers are needed for file uploads (POST/PUT/PATCH)
+    parser_classes = [MultiPartParser, FormParser]
+    
+    # For Production
+    def get_serializer_context(self):
+        """Pass request to serializer for building full URLs"""
+        context = super().get_serializer_context()
+        print(context.values())
+        context['request'] = self.request
+        return context
+
+
+class ProductImageRetrieveView(APIView):
+
+    def get(self, request, product_id, index):
+        images = ProductImage.objects.filter(product_id = product_id)
+        
+        i = images[index]
+        if i.image and request:
+            return Response({'image_url': request.build_absolute_uri(i.image.url)})
+        return Response()

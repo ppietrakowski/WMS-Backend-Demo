@@ -3,7 +3,8 @@ from django.core.validators import *
 from django.db.models.functions import Upper
 from django.db import transaction
 from django.contrib.auth.models import User
-
+from django.contrib import admin
+from .models import *
 # Create your models here.
 
 class ProductCode(models.Model):
@@ -113,9 +114,9 @@ class DropzoneTime(models.Model):
     time = models.DateTimeField()
     container = models.ForeignKey(StorageUnit, on_delete=models.CASCADE)
 
-
 class ProductImage(models.Model):
     product = models.ForeignKey(ProductCode, on_delete = models.CASCADE)
+    title = models.CharField(max_length=100)
     image = models.ImageField(upload_to = 'product-images')
 
     
