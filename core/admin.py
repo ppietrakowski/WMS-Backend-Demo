@@ -9,7 +9,7 @@ admin.site.register(StorageUnit)
 admin.site.register(Dropzone)
 admin.site.register(ProductCodeMapping)
 admin.site.register(DropzoneTime)
-
+admin.site.register(ProductCategory)
 
 @admin.register(ProductImage)
 class YourImageAdmin(admin.ModelAdmin):
