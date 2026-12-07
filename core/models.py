@@ -127,5 +127,14 @@ class ProductCategory(models.Model):
         GROCERY = 'Grocery'
         HIGH_VALUE = 'HighValue'
 
-    product = models.ForeignKey(ProductCode, on_delete=models.CASCADE)
+    product = models.ForeignKey(ProductCode, on_delete=models.CASCADE, related_name='category')
     category = models.CharField(max_length=13, choices=Category)
+
+
+    class Meta:
+        constraints =[
+            models.UniqueConstraint(
+                fields=['product'],
+                name='one_product_to_one_category'
+            )
+        ]
