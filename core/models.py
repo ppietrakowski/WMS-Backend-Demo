@@ -119,4 +119,22 @@ class ProductImage(models.Model):
     title = models.CharField(max_length=100)
     image = models.ImageField(upload_to = 'product-images')
 
-    
+
+class ProductCategory(models.Model):
+    class Category(models.TextChoices):
+        APPAREL = 'Apparel'
+        ELECTRONICS = 'Electronics'
+        GROCERY = 'Grocery'
+        HIGH_VALUE = 'HighValue'
+
+    product = models.ForeignKey(ProductCode, on_delete=models.CASCADE, related_name='category')
+    category = models.CharField(max_length=13, choices=Category)
+
+
+    class Meta:
+        constraints =[
+            models.UniqueConstraint(
+                fields=['product'],
+                name='one_product_to_one_category'
+            )
+        ]
