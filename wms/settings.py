@@ -180,3 +180,7 @@ CORS_ALLOW_METHODS = list(default_methods) + [
     'PUT',
     'DELETE',
 ]
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760  # 10MB
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"

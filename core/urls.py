@@ -1,7 +1,12 @@
 from .views import *
 from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+router = DefaultRouter()
+router.register(r'images', ProductImageViewSet, basename='image')
+
 
 urlpatterns = [
+    path('', include(router.urls)),
     path('token/', CookieTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('token/refresh/', CookieTokenRefreshView.as_view(), name='token_refresh_view'),
     path('logout/', CookieLogoutView.as_view(), name='logout'),
@@ -12,4 +17,6 @@ urlpatterns = [
     path('create-product/', CreateProduct.as_view(), name='create-product'),
 
     path('clear-container/', ClearContainer.as_view(), name='clear-container'),
-    ]
+    path('image/<str:product_id>/<int:index>/', ProductImageRetrieveView.as_view(), name='get-image')
+]
+
