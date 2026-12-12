@@ -359,14 +359,24 @@ class ProductListView(APIView):
             if i.image and request:
                 image_url = request.build_absolute_uri(i.image.url)
                 image_url = f'https://{image_url[image_url.find('://') + 3:]}'
+
+            containers = StorageUnit.objects.filter(id__startswith='bin')
+
+            has_product = False
             
+            for c in containers:
+                has_product = c.items.filter(product=p).exists()
+                if has_product:
+                    break
+
             products.append({
                 'id': p.id,
                 'name': p.name,
                 'price': p.price,
                 'weight': p.weight,
                 'category': p.category,
-                'front_image_url': image_url
+                'front_image_url': image_url,
+                'available': has_product,
             })
         return Response({'products': products})
 

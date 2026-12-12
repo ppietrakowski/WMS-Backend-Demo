@@ -16,6 +16,7 @@ class ProductCode(models.Model):
         CLEANING = 'Cleaning'
         MISC = 'Misc'
         HIGH_VALUE = 'HighValue'
+        MEDICINE = 'Medicine'
 
     class Meta:
         constraints = [
