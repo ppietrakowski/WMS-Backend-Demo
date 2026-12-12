@@ -17,6 +17,8 @@ urlpatterns = [
     path('create-product/', CreateProduct.as_view(), name='create-product'),
 
     path('clear-container/', ClearContainer.as_view(), name='clear-container'),
-    path('image/<str:product_id>/<int:index>/', ProductImageRetrieveView.as_view(), name='get-image')
+    path('image/<str:product_id>/<int:index>/', ProductImageRetrieveView.as_view(), name='get-image'),
+    path('products/', ProductListView.as_view(), name='get-product-list'),
+    path('get-front-image/<str:product_id>/', FrontPictureView.as_view(), name='get-front-image')
 ]
 

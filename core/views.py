@@ -14,7 +14,7 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from wms import settings
 from django.http import HttpRequest
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny, IsAuthenticatedOrReadOnly
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import *
 from rest_framework import serializers
@@ -25,6 +25,7 @@ from django.db.models import Sum
 from rest_framework import viewsets
 from rest_framework.parsers import MultiPartParser, FormParser
 
+from django.http import FileResponse
 
 class ReceiveItem:
     id = ''
@@ -307,7 +308,9 @@ class ProductImageSerializer(serializers.ModelSerializer):
     def get_image_url(self, obj):
         request = self.context.get('request')
         if obj.image and request:
-            return request.build_absolute_uri(obj.image.url)
+            image_url = request.build_absolute_uri(obj.image.url)
+            image_url = f'https://{image_url[image_url.find('://') + 3:]}'
+            return image_url
         return None
     
     def create(self, validated_data):
@@ -341,3 +344,40 @@ class ProductImageRetrieveView(APIView):
         if i.image and request:
             return Response({'image_url': request.build_absolute_uri(i.image.url)})
         return Response()
+
+class ProductListView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        products = []
+        for p in ProductCode.objects.all():
+            images = ProductImage.objects.filter(product = p)
+                    
+            i = images[0]
+            image_url = ''
+
+            if i.image and request:
+                image_url = request.build_absolute_uri(i.image.url)
+                image_url = f'https://{image_url[image_url.find('://') + 3:]}'
+            
+            products.append({
+                'id': p.id,
+                'name': p.name,
+                'price': p.price,
+                'weight': p.weight,
+                'category': p.category,
+                'front_image_url': image_url
+            })
+        return Response({'products': products})
+
+class FrontPictureView(View):
+
+    def get(self, request, product_id):
+        pr = ProductCodeMapping.objects.get(code=product_id).product
+
+        images = ProductImage.objects.filter(product = pr)
+                
+        i = images[0]
+        file = open(i.image.path, 'rb')
+        response = FileResponse(file)
+        return response

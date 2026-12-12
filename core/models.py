@@ -8,6 +8,15 @@ from .models import *
 # Create your models here.
 
 class ProductCode(models.Model):
+    class Category(models.TextChoices):
+        APPAREL = 'Apparel'
+        ELECTRONICS = 'Electronics'
+        GROCERY = 'Grocery'
+        BOOK = 'Book'
+        CLEANING = 'Cleaning'
+        MISC = 'Misc'
+        HIGH_VALUE = 'HighValue'
+
     class Meta:
         constraints = [
             models.CheckConstraint(
@@ -19,6 +28,8 @@ class ProductCode(models.Model):
     id = models.CharField(max_length = 10, null = False, primary_key = True)
     name = models.CharField(max_length = 100)
     weight = models.IntegerField(default = 10)
+    category = models.CharField(max_length=13, choices=Category, default=Category.MISC)
+    price = models.FloatField()
 
     def __str__(self):
         return f'{self.name}[{self.id}]'
@@ -118,23 +129,3 @@ class ProductImage(models.Model):
     product = models.ForeignKey(ProductCode, on_delete = models.CASCADE)
     title = models.CharField(max_length=100)
     image = models.ImageField(upload_to = 'product-images')
-
-
-class ProductCategory(models.Model):
-    class Category(models.TextChoices):
-        APPAREL = 'Apparel'
-        ELECTRONICS = 'Electronics'
-        GROCERY = 'Grocery'
-        HIGH_VALUE = 'HighValue'
-
-    product = models.ForeignKey(ProductCode, on_delete=models.CASCADE, related_name='category')
-    category = models.CharField(max_length=13, choices=Category)
-
-
-    class Meta:
-        constraints =[
-            models.UniqueConstraint(
-                fields=['product'],
-                name='one_product_to_one_category'
-            )
-        ]
