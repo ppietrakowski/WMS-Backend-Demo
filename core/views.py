@@ -336,13 +336,18 @@ class ProductImageViewSet(viewsets.ModelViewSet):
 
 
 class ProductImageRetrieveView(APIView):
+    permission_classes = [AllowAny]
 
     def get(self, request, product_id, index):
         images = ProductImage.objects.filter(product_id = product_id)
         
         i = images[index]
+        
         if i.image and request:
-            return Response({'image_url': request.build_absolute_uri(i.image.url)})
+            image_url = request.build_absolute_uri(i.image.url)
+            image_url = f'https://{image_url[image_url.find('://') + 3:]}'
+            
+            return Response({'image_url': image_url})
         return Response()
 
 class ProductListView(APIView):
@@ -363,7 +368,7 @@ class ProductListView(APIView):
             containers = StorageUnit.objects.filter(id__startswith='bin')
 
             has_product = False
-            
+
             for c in containers:
                 has_product = c.items.filter(product=p).exists()
                 if has_product:

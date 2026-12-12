@@ -90,15 +90,16 @@ class ReceiveProblemSolveRaise(APIView):
         return Response(status=status.HTTP_201_CREATED)
 
 class GetProductByCode(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = []
 
     def get(self, request, product_id):
         p = ProductCodeMapping.objects.get(code=product_id).product
-        category = p.category.category
+        category = p.category
 
         return Response({'product': {
             'id': p.id,
             'name': p.name,
             'weight': p.weight,
-            'category': category
+            'category': category,
+            'price': p.price,
         }})
