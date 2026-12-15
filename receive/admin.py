@@ -5,3 +5,5 @@ from .models import *
 admin.site.register(InboundShipmentID)
 admin.site.register(PSRCodePool)
 admin.site.register(ReceiveProblemSolveCode)
+admin.site.register(Order)
+admin.site.register(OrderProduct)

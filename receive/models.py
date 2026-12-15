@@ -23,3 +23,25 @@ class ReceiveProblemSolveCode(models.Model):
 
 class PSRCodePool(models.Model):
     psr = models.CharField(max_length=12, primary_key=True)
+
+class Order(models.Model):
+    id = models.CharField(max_length=12, primary_key=True)
+
+class OrderProduct(models.Model):
+    order = models.ForeignKey(Order, on_delete=models.CASCADE)
+    product = models.ForeignKey(ProductCode, on_delete=models.PROTECT)
+    count = models.IntegerField()
+    count_picked = models.IntegerField()
+
+class ShipContainer(models.Model):
+    linked_product_order = models.ForeignKey(OrderProduct, on_delete=models.CASCADE, related_name='picked_products')
+    count = models.IntegerField()
+    product = models.ForeignKey(ProductCode, on_delete=models.PROTECT)
+    container = models.ForeignKey(StorageUnit, on_delete=models.PROTECT)
+
+class PickTask(models.Model):
+    user_assigned = models.ForeignKey(User, on_delete=models.CASCADE)
+    date_created = models.DateTimeField()
+    from_location = models.ForeignKey(StorageUnit, on_delete=models.PROTECT)
+    count = models.IntegerField()
+    

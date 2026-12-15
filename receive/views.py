@@ -103,3 +103,29 @@ class GetProductByCode(APIView):
             'category': category,
             'price': p.price,
         }})
+
+class OrderItem(serializers.Serializer):
+    id = serializers.CharField(max_length=13)
+    count = serializers.IntegerField()
+
+class OrderCreationView(APIView):
+    def post(self, request):
+
+        p = OrderItem(data=request.data['products'], many=True)
+
+        if not p.is_valid():
+            return Response(status=status.HTTP_400_BAD_REQUEST)
+
+        products = p.validated_data
+
+        print(products)
+        # temporary
+        order_id = hex(hash(frozenset([i['id'] for i in products])))
+        order_id = f'sp{order_id}'[:12]
+
+        order = Order.objects.create(pk=order_id)
+
+        for i in products:
+            OrderProduct.objects.create(order=order, product_id=i['id'], count=i['count'], count_picked=0)
+        
+        return Response({'ship_id': order_id})
